@@ -1,5 +1,20 @@
 # Unofficial xTool Dev
 
+## ⚠️ IMPORTANT DISCLAIMER — UNOFFICIAL SOFTWARE
+
+> [!CAUTION]
+> **THIS IS NOT OFFICIAL xTOOL SOFTWARE. DOWNLOAD, INSTALL, AND USE AT YOUR OWN RISK.**
+>
+> Unofficial xTool Dev is an independent community development project. It is not developed, authorized, endorsed, supported, or affiliated with xTool. Although it is designed to work with familiar xTool Studio workflows, compatibility and identical operation are not guaranteed.
+>
+> This software is experimental and provided **AS IS**, without express or implied warranties, including warranties of performance, compatibility, merchantability, or fitness for a particular purpose. Bugs or incompatibilities may result in failed prints, wasted materials, lost projects or data, device malfunction, equipment damage, or other losses.
+>
+> **To the fullest extent permitted by applicable law, the developers, maintainers, and contributors are not responsible or liable for damages, losses, injury, equipment or printer problems, warranty consequences, or other issues arising from downloading, installing, or using this software.** Nothing in this notice excludes rights or liability that cannot legally be excluded.
+>
+> Users are responsible for verifying compatibility, backing up their projects and settings, following the manufacturer's safety instructions, reviewing all print settings and placements before processing, and stopping operation if anything behaves unexpectedly. Never bypass printer safety features. If you are unwilling to accept the risks, do not download or use this software.
+
+---
+
 A community development project focused on making creative workflows with xTool equipment more accessible and efficient. This is an independent project, not affiliated with or endorsed by xTool.
 
 ## Downloads
