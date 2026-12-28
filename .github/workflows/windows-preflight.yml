@@ -1,0 +1,41 @@
+name: Windows compatibility preflight
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-preflight:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - name: Verify official Windows installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work = Join-Path $env:RUNNER_TEMP 'xtool-compatibility'
+          New-Item -ItemType Directory -Path $work -Force | Out-Null
+          $installer = Join-Path $work 'Studio-1.12.9.exe'
+          $url = 'https://storage.atomm.com/efficacy/atomm-package/packages/109/32b25bbe-6f80-4978-bad7-ca9d6e47fb67/xTool-Studio-x64-1.12.9.exe'
+          curl.exe --fail --location --silent --show-error --retry 1 --max-time 360 --output $installer $url
+          if ($LASTEXITCODE -ne 0) { throw 'Official installer download failed.' }
+          $signature = Get-AuthenticodeSignature -FilePath $installer
+          Write-Host ('Authenticode: ' + $signature.Status)
+          if ($signature.Status -ne 'Valid') { throw 'Installer signature is not valid. Stopping before extraction.' }
+          Write-Host ('Publisher: ' + $signature.SignerCertificate.Subject)
+          Write-Host ('Installer SHA256: ' + (Get-FileHash -Algorithm SHA256 $installer).Hash)
+          $seven = 'C:\Program Files\7-Zip\7z.exe'
+          if (!(Test-Path $seven)) { throw '7-Zip is unavailable on this runner.' }
+          $outer = Join-Path $work 'outer'
+          $inner = Join-Path $work 'inner'
+          & $seven x -y "-o$outer" $installer '$PLUGINSDIR/app-64.7z' | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'Installer archive extraction failed.' }
+          $embedded = Get-ChildItem -LiteralPath $outer -Recurse -Filter 'app-64.7z' | Select-Object -First 1
+          if (!$embedded) { throw 'Expected Windows application archive is missing.' }
+          & $seven x -y "-o$inner" $embedded.FullName 'resources/app.asar' | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'App archive extraction failed.' }
+          $asar = Join-Path $inner 'resources/app.asar'
+          if (!(Test-Path $asar)) { throw 'Expected application archive is missing.' }
+          $env:STUDIO_ASAR = $asar
+          node -e "const f=require('fs'),c=require('crypto'),fd=f.openSync(process.env.STUDIO_ASAR,'r'),p=Buffer.alloc(16);f.readSync(fd,p,0,16,0);const n=p.readUInt32LE(12);if(n<1||n>33554432)throw Error('Invalid ASAR header');const b=Buffer.alloc(n);if(f.readSync(fd,b,0,n,16)!==n)throw Error('Truncated header');f.closeSync(fd);JSON.parse(b);const h=c.createHash('sha256').update(b).digest('hex');console.log('Windows engine ASAR header SHA256: '+h);console.log('Existing Mac engine match: '+(h==='e31e7face87228e5f40f1d1db6094e583f7425f48f0fb94a85b180d4d3d93462'));"
+          if ($LASTEXITCODE -ne 0) { throw 'Archive validation failed.' }
+          Write-Host 'Preflight only: no installer executed, no app published, no device accessed.'
