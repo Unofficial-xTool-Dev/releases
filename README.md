@@ -17,6 +17,19 @@ A community development project focused on making creative workflows with xTool 
 - [Windows x64 setup (.exe)](https://github.com/Unofficial-xTool-Dev/releases/releases/download/v3.4.2-rc.1/Unofficial-xTool-Dev-3.4.2-Windows-x64-Setup.exe) — requires official Studio 1.12.9 x64.
 - [Mac Apple Silicon graphical installer (.dmg)](https://github.com/Unofficial-xTool-Dev/releases/releases/download/v3.4.2-rc.1/Unofficial-xTool-Dev-3.4.2-Mac-AppleSilicon-Installer-1.12.9.dmg) — requires official Studio 1.12.9 or 1.11.13. Open the DMG, open the installer, and click **Install and Open**. No separate Node.js or Terminal commands. The previous Mac ZIPs are superseded.
 Read the release notes and disclaimer before downloading. These preview installers create a separate local copy from a compatible official Studio installation. The Windows installation and both native profile launches passed; the Mac build and isolated profiles passed verification. Clean-Mac GUI launch, live printer tests and automatic updates remain unverified. Windows setup is unsigned; Mac is not notarized. Intel Mac is not supported in this preview.
+
+> [!IMPORTANT]
+> **Mac users: download the DMG linked above, not either of the legacy command ZIPs in release assets.** Install compatible official xTool Studio first. The 3.4.2 preview has reported accessibility issues with Appearance and enlarged dropdowns; a corrected installer is being tested.
+
+## Uninstall (no commands required)
+Save your projects and quit Unofficial xTool Dev first. Your original xTool Studio, projects and settings are separate.
+
+**Mac:** In Finder, choose Go → Go to Folder and enter `~/Applications`. Move only `Unofficial xTool Dev.app` to Trash. Then go to `~/Library/Application Support/Unofficial xTool Dev` and move only the `Studio` folder to Trash. Keep the official `/Applications/xTool Studio.app`, `~/Library/Application Support/OmniStudio-Test`, `~/Library/Application Support/OmniStudio-Local` and project files. If you used an older command ZIP, save any files from that kit and move only the extracted kit to Trash.
+
+**Windows:** In File Explorer, enter `%LOCALAPPDATA%\Unofficial xTool Dev` and move only the `Studio` folder to the Recycle Bin. Remove the Unofficial xTool Dev desktop shortcut and its shortcuts folder under `%APPDATA%\Microsoft\Windows\Start Menu\Programs`. Keep official xTool Studio, `%APPDATA%\OmniStudio-Test`, `%APPDATA%\OmniStudio-Local`, and your projects. The current Windows preview may need assistance reinstalling with preserved profiles.
+
+Do not empty Trash or Recycle Bin until you have confirmed your projects and original Studio are intact.
+
 ## Development focus
 - OmniMask: precise object masking, circular artwork placement, and batch placement.
 - Accessibility: larger controls and adaptable interface themes.
