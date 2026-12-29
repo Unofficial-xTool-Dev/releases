@@ -17,11 +17,11 @@ jobs:
           $drafts = @(gh api "repos/$env:GITHUB_REPOSITORY/releases" | ConvertFrom-Json | Where-Object { $_.draft -and $_.tag_name -eq 'v3.4.2-rc.1' })
           if ($drafts.Count -ne 1) { throw 'Expected exactly one matching draft.' }
           $draft = $drafts[0]
-          $asset = @($draft.assets | Where-Object name -eq 'Unofficial-xTool-Dev-3.4.2-WindowsBuildKit.zip')
+          $asset = @($draft.assets | Where-Object name -eq 'Unofficial-xTool-Dev-3.4.2-WindowsBuildKit-r2.zip')
           if ($asset.Count -ne 1) { throw 'Windows candidate kit missing.' }
           $headers = @{Authorization="Bearer $env:GH_TOKEN"; Accept='application/octet-stream'; 'X-GitHub-Api-Version'='2022-11-28'}
           Invoke-WebRequest -Uri $asset[0].url -Headers $headers -OutFile kit.zip
-          if ((Get-FileHash kit.zip -Algorithm SHA256).Hash.ToLower() -ne '9e135b87c15e4c287ec83b1c3b7287221fb4c58c637f5e8e59af07f2e7a080a4') { throw 'Candidate kit checksum mismatch.' }
+          if ((Get-FileHash kit.zip -Algorithm SHA256).Hash.ToLower() -ne 'c4281e8fe2ab5e199473dd01f992b6ccab99551f2e1e134e7c6a748660026e50') { throw 'Candidate kit checksum mismatch.' }
           Expand-Archive kit.zip -DestinationPath kit
           "KIT=$((Resolve-Path kit/*).Path)" >> $env:GITHUB_ENV
           "RELEASE_ID=$($draft.id)" >> $env:GITHUB_ENV
@@ -74,7 +74,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $p=Start-Process -FilePath $env:SETUP -ArgumentList '/S' -PassThru -Wait
-          if($p.ExitCode -ne 0){throw "Windows setup failed ($($p.ExitCode))."}
+          if($p.ExitCode -ne 0){foreach($n in @('setup-output.txt','install.log')){$log=Join-Path $env:LOCALAPPDATA ("Unofficial xTool Dev\\$n");if(Test-Path $log){Get-Content $log}};throw "Windows setup failed ($($p.ExitCode))."}
           $exe=Join-Path $env:LOCALAPPDATA 'Unofficial xTool Dev\Studio\Unofficial xTool Dev.exe'
           if(!(Test-Path $exe)){throw 'Integrated native executable missing.'}
           foreach($mode in @('offline','online')){
