@@ -1,0 +1,111 @@
+name: Windows integrated installer
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build-and-test:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - name: Download the exact private release candidate
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $drafts = @(gh api "repos/$env:GITHUB_REPOSITORY/releases" | ConvertFrom-Json | Where-Object { $_.draft -and $_.tag_name -eq 'v3.4.2-rc.1' })
+          if ($drafts.Count -ne 1) { throw 'Expected exactly one matching draft.' }
+          $draft = $drafts[0]
+          $asset = @($draft.assets | Where-Object name -eq 'Unofficial-xTool-Dev-3.4.2-WindowsBuildKit.zip')
+          if ($asset.Count -ne 1) { throw 'Windows candidate kit missing.' }
+          $headers = @{Authorization="Bearer $env:GH_TOKEN"; Accept='application/octet-stream'; 'X-GitHub-Api-Version'='2022-11-28'}
+          Invoke-WebRequest -Uri $asset[0].url -Headers $headers -OutFile kit.zip
+          if ((Get-FileHash kit.zip -Algorithm SHA256).Hash.ToLower() -ne '9e135b87c15e4c287ec83b1c3b7287221fb4c58c637f5e8e59af07f2e7a080a4') { throw 'Candidate kit checksum mismatch.' }
+          Expand-Archive kit.zip -DestinationPath kit
+          "KIT=$((Resolve-Path kit/*).Path)" >> $env:GITHUB_ENV
+          "RELEASE_ID=$($draft.id)" >> $env:GITHUB_ENV
+      - name: Download and verify official Windows Studio base
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'xtool-base'
+          New-Item -ItemType Directory $root | Out-Null
+          $installer = Join-Path $root 'vendor.exe'
+          Invoke-WebRequest 'https://storage.atomm.com/efficacy/atomm-package/packages/109/32b25bbe-6f80-4978-bad7-ca9d6e47fb67/xTool-Studio-x64-1.12.9.exe' -OutFile $installer
+          if ((Get-FileHash $installer -Algorithm SHA256).Hash.ToLower() -ne 'bbeae35d776bed7e12352f86ca99e626ed40d3d21088294075953f1c28b56747') { throw 'Vendor installer hash mismatch.' }
+          $sig=Get-AuthenticodeSignature $installer
+          if($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'XTL US INC'){throw 'Vendor signature mismatch.'}
+          $seven = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          & $seven x $installer "-o$root\outer" -y | Out-Null
+          if($LASTEXITCODE -ne 0){throw 'Outer package extraction failed.'}
+          $appArchive=Join-Path $root 'outer\$PLUGINSDIR\app-64.7z'
+          & $seven x $appArchive "-o$root\base" -y | Out-Null
+          if($LASTEXITCODE -ne 0){throw 'Native app extraction failed.'}
+          "UNOFFICIAL_STUDIO_BASE=$root\base" >> $env:GITHUB_ENV
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-Location $env:KIT
+          $csc="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /target:exe /out:source\Release\Windows\UpdateAsarIntegrity.exe source\Release\Windows\UpdateAsarIntegrity.cs
+          if($LASTEXITCODE -ne 0){throw 'Resource helper compile failed.'}
+          $nodeVersion=(node --version).Trim()
+          $nodeZip="node-$nodeVersion-win-x64.zip"
+          Invoke-WebRequest "https://nodejs.org/dist/$nodeVersion/$nodeZip" -OutFile $nodeZip
+          Invoke-WebRequest "https://nodejs.org/dist/$nodeVersion/SHASUMS256.txt" -OutFile node-sha.txt
+          $row=Get-Content node-sha.txt | Where-Object { $_ -match "\s+$([regex]::Escape($nodeZip))$" }
+          $expected=($row -split '\s+')[0]
+          if((Get-FileHash $nodeZip).Hash.ToLower() -ne $expected){throw 'Node runtime hash mismatch'}
+          Expand-Archive $nodeZip -DestinationPath node-runtime
+          Copy-Item "node-runtime\node-$nodeVersion-win-x64\node.exe" node.exe
+          Copy-Item "node-runtime\node-$nodeVersion-win-x64\LICENSE" NODE-LICENSE
+          $nsis="${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if(!(Test-Path $nsis)){choco install nsis -y --no-progress; if($LASTEXITCODE -ne 0){throw 'NSIS installation failed.'}}
+          Copy-Item source\Release\Windows\WindowsInstaller.nsi WindowsInstaller.nsi
+          & $nsis WindowsInstaller.nsi
+          if($LASTEXITCODE -ne 0){throw 'Windows setup compilation failed.'}
+          $setup=Join-Path $env:KIT 'Unofficial-xTool-Dev-3.4.2-Windows-x64-Setup.exe'
+          if(!(Test-Path $setup)){throw 'Setup executable missing.'}
+          "SETUP=$setup" >> $env:GITHUB_ENV
+      - name: Install and launch on native Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $p=Start-Process -FilePath $env:SETUP -ArgumentList '/S' -PassThru -Wait
+          if($p.ExitCode -ne 0){throw "Windows setup failed ($($p.ExitCode))."}
+          $exe=Join-Path $env:LOCALAPPDATA 'Unofficial xTool Dev\Studio\Unofficial xTool Dev.exe'
+          if(!(Test-Path $exe)){throw 'Integrated native executable missing.'}
+          foreach($mode in @('offline','online')){
+            $profile=Join-Path $env:APPDATA $(if($mode -eq 'offline'){'OmniStudio-Local'}else{'OmniStudio-Test'})
+            $env:UNOFFICIAL_XTOOL_NATIVE_TEST=Join-Path $env:RUNNER_TEMP "xtool-$mode-ready.json"
+            $arguments=@("--user-data-dir=`"$profile`"")
+            if($mode -eq 'offline'){$arguments+='--unofficial-local-mode'}
+            $p=Start-Process -FilePath $exe -ArgumentList $arguments -PassThru
+            try {
+              $deadline=(Get-Date).AddSeconds(100)
+              do {Start-Sleep 2; $p.Refresh(); if($p.HasExited){throw "Studio $mode exited before loading (exit $($p.ExitCode))"}} until ((Test-Path $env:UNOFFICIAL_XTOOL_NATIVE_TEST) -or (Get-Date) -gt $deadline)
+              if(!(Test-Path $env:UNOFFICIAL_XTOOL_NATIVE_TEST)){throw "Studio $mode did not report a loaded native window."}
+              $result=Get-Content $env:UNOFFICIAL_XTOOL_NATIVE_TEST -Raw | ConvertFrom-Json
+              if(!$result.aiInstalled -or $result.loadedWindows -lt 1 -or $result.localMode -ne ($mode -eq 'offline')){throw "Wrong $mode launch state."}
+              if(!(Select-String -LiteralPath (Join-Path $profile 'atomm\exts\DT002\index.js') -Pattern 'OmniMask 3.4' -Quiet)){throw "OmniMask integration lost in $mode profile."}
+              Write-Host "$mode native window and integrated profile verified."
+            } finally {Get-Process -Name 'Unofficial xTool Dev' -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3}
+          }
+      - name: Upload tested installer to release draft
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $release=gh api "repos/$env:GITHUB_REPOSITORY/releases/$env:RELEASE_ID" | ConvertFrom-Json
+          if(!$release.draft -or $release.tag_name -ne 'v3.4.2-rc.1'){throw 'Target is no longer the expected draft.'}
+          $name=Split-Path $env:SETUP -Leaf
+          if($release.assets.name -contains $name){throw 'Existing installer asset preserved.'}
+          $uri=($release.upload_url -replace '\{.*$','')+"?name=$name"
+          $headers=@{Authorization="Bearer $env:GH_TOKEN";Accept='application/vnd.github+json';'X-GitHub-Api-Version'='2022-11-28'}
+          $response=Invoke-RestMethod -Method Post -Uri $uri -Headers $headers -ContentType 'application/octet-stream' -InFile $env:SETUP
+          if($response.name -ne $name -or $response.state -ne 'uploaded'){throw 'Asset upload not confirmed.'}
+          Write-Host "Uploaded $name"
+          Get-FileHash $env:SETUP -Algorithm SHA256
