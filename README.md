@@ -1,7 +1,6 @@
 # Unofficial xTool Dev
 
 ## ⚠️ IMPORTANT DISCLAIMER — UNOFFICIAL SOFTWARE
-
 > [!CAUTION]
 > **THIS IS NOT OFFICIAL xTOOL SOFTWARE. DOWNLOAD, INSTALL, AND USE AT YOUR OWN RISK.**
 >
@@ -14,31 +13,26 @@
 > Users are responsible for verifying compatibility, backing up their projects and settings, following the manufacturer's safety instructions, reviewing all print settings and placements before processing, and stopping operation if anything behaves unexpectedly. Never bypass printer safety features. If you are unwilling to accept the risks, do not download or use this software.
 
 ---
-
 A community development project focused on making creative workflows with xTool equipment more accessible and efficient. This is an independent project, not affiliated with or endorsed by xTool.
 
 ## Downloads
+**[Download Unofficial xTool Dev 3.4.2 — Mac & Windows preview](https://github.com/Unofficial-xTool-Dev/releases/releases/tag/v3.4.2-rc.1)**
 
-**Public installers are not available yet.** The macOS and Windows packages are being prepared and validated. When released, installers and version notes will be available in [Releases](https://github.com/Unofficial-xTool-Dev/releases/releases).
+- [Windows x64 setup (.exe)](https://github.com/Unofficial-xTool-Dev/releases/releases/download/v3.4.2-rc.1/Unofficial-xTool-Dev-3.4.2-Windows-x64-Setup.exe) — requires official Studio 1.12.9 x64.
+- [Mac Apple Silicon installer (.zip)](https://github.com/Unofficial-xTool-Dev/releases/releases/download/v3.4.2-rc.1/Unofficial-xTool-Dev-3.4.2-Mac-AppleSilicon-Installer.zip) — requires official Studio 1.11.13 and Node.js 22+.
 
-| Platform | Status |
-| --- | --- |
-| macOS (Apple silicon) | Local prototype tested; clean installation and distribution validation pending |
-| macOS (Intel) | Not yet validated |
-| Windows | Not yet validated |
+Read the release notes and disclaimer before downloading. These preview installers create a separate local copy from a compatible official Studio installation. The Windows installation and both native profile launches passed; the Mac build and isolated profiles passed verification. Clean-Mac GUI launch, live printer tests and automatic updates remain unverified. Windows setup is unsigned; Mac is not notarized. Intel Mac is not supported in this preview.
 
 ## Development focus
-
 - OmniMask: precise object masking, circular artwork placement, and batch placement.
 - Accessibility: larger controls and adaptable interface themes.
 - AI assistance: design and workflow guidance with user-selected providers.
 - Local workflows and an online/offline profile switch.
-- Versioned updates with signed release manifests and verified downloads.
+- Versioned updates with signed release manifests and verified downloads (in development).
 
 Features are under development; hardware and platform compatibility will be confirmed in the release notes.
 
 ## Feedback
+Use [Issues](https://github.com/Unofficial-xTool-Dev/releases/issues) for feature requests and bug reports. Please do not include credentials, personal information, or private project files. This repository is intended for release information and project downloads, not redistribution of third-party application binaries.
 
-Use [Issues](https://github.com/Unofficial-xTool-Dev/releases/issues) for feature requests and bug reports. Please do not include credentials, personal information, or private project files.
-
-This repository is intended for release information and project downloads, not redistribution of third-party application binaries.
+[Support the project on Ko-fi](https://ko-fi.com/unofficialxtooldev).
