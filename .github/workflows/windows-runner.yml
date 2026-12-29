@@ -48,6 +48,27 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           Set-Location $env:KIT
+          # Apply the reviewed Windows PowerShell module isolation fix to the pinned kit.
+          $f = "source\Release\Windows\windows-build.cjs"
+          $old = @'
+          return run('powershell.exe',['-NoProfile','-NonInteractive','-Command',"$ErrorActionPreference='Stop'; "+script],{env:{...process.env,...vars}})
+          '@
+          $new = @'
+          const root=path.join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0');const env=Object.fromEntries(Object.entries({...process.env,...vars}).filter(([k])=>k.toUpperCase()!=='PSMODULEPATH'));env.PSModulePath=path.join(root,'Modules');return run(path.join(root,'powershell.exe'),['-NoProfile','-NonInteractive','-Command',"$ErrorActionPreference='Stop'; "+script],{env})
+          '@
+          $s=Get-Content -LiteralPath $f -Raw
+          if(!$s.Contains($old)){throw "Expected module-path anchor not found."}
+          [IO.File]::WriteAllText((Resolve-Path $f).Path,$s.Replace($old,$new))
+          $f = "source\Release\Windows\windows-private.cjs"
+          $old = @'
+          return cp.execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',"$ErrorActionPreference='Stop'; "+script],{encoding:'utf8',windowsHide:true,env:{...process.env,UNOFFICIAL_ACL_PATH:p}}).trim()
+          '@
+          $new = @'
+          const path=require('node:path'),root=path.join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0'),env=Object.fromEntries(Object.entries({...process.env,UNOFFICIAL_ACL_PATH:p}).filter(([k])=>k.toUpperCase()!=='PSMODULEPATH'));env.PSModulePath=path.join(root,'Modules');return cp.execFileSync(path.join(root,'powershell.exe'),['-NoProfile','-NonInteractive','-Command',"$ErrorActionPreference='Stop'; "+script],{encoding:'utf8',windowsHide:true,env}).trim()
+          '@
+          $s=Get-Content -LiteralPath $f -Raw
+          if(!$s.Contains($old)){throw "Expected module-path anchor not found."}
+          [IO.File]::WriteAllText((Resolve-Path $f).Path,$s.Replace($old,$new))
           $csc="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
           & $csc /nologo /target:exe /out:source\Release\Windows\UpdateAsarIntegrity.exe source\Release\Windows\UpdateAsarIntegrity.cs
           if($LASTEXITCODE -ne 0){throw 'Resource helper compile failed.'}
