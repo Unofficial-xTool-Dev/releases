@@ -1,3 +1,18 @@
+## Latest update — 3.4.4 preview (December 31, 2026)
+
+**[Download the latest Mac Apple Silicon installer (.dmg)](https://github.com/Unofficial-xTool-Dev/releases/releases/download/v3.4.4-rc.1/Unofficial-xTool-Dev-3.4.4-Mac-AppleSilicon-Installer.dmg)** | [Full release notes](https://github.com/Unofficial-xTool-Dev/releases/releases/tag/v3.4.4-rc.1)
+
+- Improved OmniMask coin inner-face detection around reflective rims.
+- AI scans, aligns, resizes and fills missing circles on each coin.
+- Solid varnish-only circles with output verification and preview before printing.
+- Local artwork resolution/PPI checks instead of generating unwanted SVGs.
+- Retains accessibility fixes for Appearance, scaled dropdowns and shared editor menu.
+- Graphical upgrade installer refreshes extension caches while preserving projects and original Studio.
+
+**Official xTool Studio required first.** Mac 3.4.4 supports Apple Silicon with Studio 1.12.9 or 1.11.13; isolated install and upgrade passed. Windows 3.4.4 setup is pending native build verification; use the [Windows 3.4.2 installer](https://github.com/Unofficial-xTool-Dev/releases/releases/download/v3.4.2-rc.1/Unofficial-xTool-Dev-3.4.2-Windows-x64-Setup.exe) for now. The Windows build ZIP is not an installer. No automatic updates or new physical-print validation yet. Read the disclaimer below before downloading.
+
+---
+
 # Unofficial xTool Dev
 ## ⚠️ IMPORTANT DISCLAIMER — UNOFFICIAL SOFTWARE
 > [!CAUTION]
